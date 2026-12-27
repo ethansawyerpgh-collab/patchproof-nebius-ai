@@ -237,7 +237,7 @@ const RULES = [
     cwe: 'CWE-78',
     severity: 'CRITICAL',
     title: 'OS Command Injection via Shell Execution',
-    pattern: /\b(?:exec|execSync|os\.system|subprocess\.(?:run|Popen))\s*\([^\n)]*(?:\$\{[^}]+\}|\+|shell\s*=\s*True)/gi,
+    pattern: /\b(?:exec|execSync|os\.system|subprocess\.(?:run|Popen))\s*\([^\n)]*(?:\$\{[^}]+\}|\+|shell\s*=\s*True)|`[^`]*\$\{[^}]+\}[^`]*`[\s\S]{0,160}\b(?:exec|execSync)\s*\(/gi,
     remediation: 'Replace shell interpolation with `execFile` / `subprocess.run([...], shell=False)` and strict allowlist validation.',
   },
   {
@@ -246,6 +246,7 @@ const RULES = [
     severity: 'CRITICAL',
     title: 'Potential Server-Side Request Forgery (SSRF)',
     pattern: /\b(?:fetch|axios\.(?:get|post|request)|requests\.(?:get|post))\s*\(\s*(?:req\.|targetUrl|url|userUrl|endpoint)/gi,
+    suppressIf: (src) => /isPrivateIp|169\\?\.254/.test(src) && /redirect\s*:\s*['"]manual['"]/.test(src),
     remediation: 'Enforce `https:` scheme, resolve DNS and block RFC1918/link-local/loopback/CGNAT IPs (`169.254.169.254`, `127.0.0.1`, `10.x`), and set `redirect: "manual"`.',
   },
   {
@@ -301,6 +302,7 @@ export function scanCodeStatic(source = '') {
   const seen = new Set();
 
   for (const rule of RULES) {
+    if (typeof rule.suppressIf === 'function' && rule.suppressIf(code)) continue;
     rule.pattern.lastIndex = 0;
     let match;
     while ((match = rule.pattern.exec(code)) !== null) {

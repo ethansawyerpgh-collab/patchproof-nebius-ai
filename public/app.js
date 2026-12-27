@@ -212,8 +212,8 @@ export function cloneAndScanRepo(repoUrl, branchName, cb) {
 
   const RULES = [
     { id: 'R-SQLI', cwe: 'CWE-89', severity: 'CRITICAL', title: 'SQL Injection via String Interpolation', pattern: /(?:SELECT|INSERT|UPDATE|DELETE)\b[^\n`"]*(?:\$\{[^}]+\}|'\s*\+\s*[A-Za-z0-9_.\[\]]+|f["'][^"']*\{[^}]+\})/gi, remediation: 'Use parameterized query placeholders (`$1`, `?`) and pass user input as bound parameters.' },
-    { id: 'R-CMDI', cwe: 'CWE-78', severity: 'CRITICAL', title: 'OS Command Injection via Shell Execution', pattern: /\b(?:exec|execSync|os\.system|subprocess\.(?:run|Popen))\s*\([^\n)]*(?:\$\{[^}]+\}|\+|shell\s*=\s*True)/gi, remediation: 'Replace shell interpolation with `execFile` / `subprocess.run([...], shell=False)` and strict allowlist validation.' },
-    { id: 'R-SSRF', cwe: 'CWE-918', severity: 'CRITICAL', title: 'Potential Server-Side Request Forgery (SSRF)', pattern: /\b(?:fetch|axios\.(?:get|post|request)|requests\.(?:get|post))\s*\(\s*(?:req\.|targetUrl|url|userUrl|endpoint)/gi, remediation: 'Enforce `https:`, block RFC1918/link-local/loopback/CGNAT IPs after DNS lookup, and disable redirects.' },
+    { id: 'R-CMDI', cwe: 'CWE-78', severity: 'CRITICAL', title: 'OS Command Injection via Shell Execution', pattern: /\b(?:exec|execSync|os\.system|subprocess\.(?:run|Popen))\s*\([^\n)]*(?:\$\{[^}]+\}|\+|shell\s*=\s*True)|`[^`]*\$\{[^}]+\}[^`]*`[\s\S]{0,160}\b(?:exec|execSync)\s*\(/gi, remediation: 'Replace shell interpolation with `execFile` / `subprocess.run([...], shell=False)` and strict allowlist validation.' },
+    { id: 'R-SSRF', cwe: 'CWE-918', severity: 'CRITICAL', title: 'Potential Server-Side Request Forgery (SSRF)', pattern: /\b(?:fetch|axios\.(?:get|post|request)|requests\.(?:get|post))\s*\(\s*(?:req\.|targetUrl|url|userUrl|endpoint)/gi, suppressIf: (src) => /isPrivateIp|169\\?\.254/.test(src) && /redirect\s*:\s*['"]manual['"]/.test(src), remediation: 'Enforce `https:`, block RFC1918/link-local/loopback/CGNAT IPs after DNS lookup, and disable redirects.' },
     { id: 'R-TIMING', cwe: 'CWE-208', severity: 'HIGH', title: 'Non-Constant-Time Secret Comparison', pattern: /(?:apiKey|token|secret|signature|hmac)\s*={2,3}\s*(?:process\.env\.[A-Z0-9_]+|expected|secret)/gi, remediation: 'Use `crypto.timingSafeEqual()` or `hmac.compare_digest()` with non-empty length validation.' },
     { id: 'R-TOCTOU', cwe: 'CWE-362', severity: 'HIGH', title: 'Check-Then-Act Balance Race Condition', pattern: /SELECT\s+[^\n]*balance[^\n]*FROM[\s\S]{0,420}UPDATE\s+[^\n]*SET\s+[^\n]*balance/gi, remediation: 'Wrap debit inside a transaction with atomic `UPDATE ... WHERE balance_cents >= $1` and unique `idempotency_key`.' },
     { id: 'R-XSS', cwe: 'CWE-79', severity: 'HIGH', title: 'Unsanitized DOM Injection', pattern: /\.innerHTML\s*=\s*(?:[^'"\n;]*\$\{|req\.|user|data\.|input)|dangerouslySetInnerHTML/gi, remediation: 'Use `textContent` or strict allowlist HTML sanitization.' },
@@ -231,6 +231,7 @@ export function cloneAndScanRepo(repoUrl, branchName, cb) {
     const findings = [];
     const seen = new Set();
     for (const r of RULES) {
+      if (typeof r.suppressIf === 'function' && r.suppressIf(src)) continue;
       r.pattern.lastIndex = 0;
       let m;
       while ((m = r.pattern.exec(src)) !== null) {
@@ -484,15 +485,18 @@ export function cloneAndScanRepo(repoUrl, branchName, cb) {
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    // Detect whether Node server is live or running as static GitHub Pages
-    try {
-      const r = await fetch('/health', { cache: 'no-store' });
-      const j = await r.json().catch(() => null);
-      if (r.ok && j?.service === 'patchproof-nebius-ai') {
-        backendAvailable = true;
-        byId('mode-pill').textContent = j.hasServerNebiusKey ? 'Live Nebius Server Active' : 'Node API + Live BYOK Ready';
-      }
-    } catch { /* static GitHub Pages mode */ }
+    // Detect whether Node server is live (skip /health probe on static github.io to avoid benign 404)
+    const isStaticHost = location.hostname.endsWith('.github.io') || location.protocol === 'file:';
+    if (!isStaticHost) {
+      try {
+        const r = await fetch('/health', { cache: 'no-store' });
+        const j = await r.json().catch(() => null);
+        if (r.ok && j?.service === 'patchproof-nebius-ai') {
+          backendAvailable = true;
+          byId('mode-pill').textContent = j.hasServerNebiusKey ? 'Live Nebius Server Active' : 'Node API + Live BYOK Ready';
+        }
+      } catch { /* fallback to browser mode */ }
+    }
 
     const row = byId('preset-row');
     for (const inc of INCIDENTS) {
