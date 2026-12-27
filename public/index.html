@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PatchProof — Autonomous Security &amp; Regression Triage on Nebius Token Factory + NVIDIA Nemotron</title>
+  <meta name="description" content="3-stage AI security incident triage, minimal patch synthesis, and adversarial regression verification powered by Nebius Token Factory, NVIDIA Nemotron 3 Super/Nano, and Tavily CVE grounding.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>PatchProof</h1>
+          <p class="subtitle">Nebius Token Factory &middot; NVIDIA Nemotron 3 Super / Nano &middot; Tavily Grounding</p>
+        </div>
+      </div>
+      <div class="top-controls">
+        <span id="mode-pill" class="pill pill-nebius">Zero-Key Sandbox + Live BYOK Ready</span>
+        <select id="patch-model" class="select-input" aria-label="NVIDIA Nemotron synthesis model">
+          <option value="nvidia/nemotron-3-super-120b-a12b" selected>Stage 2: nvidia/nemotron-3-super-120b-a12b</option>
+          <option value="nvidia/Nemotron-3-Ultra-550b-a55b">Stage 2: nvidia/Nemotron-3-Ultra-550b-a55b</option>
+          <option value="nvidia/Nemotron-3.5-Super-VL">Stage 2: nvidia/Nemotron-3.5-Super-VL</option>
+        </select>
+        <button type="button" id="toggle-keys-btn" class="btn btn-ghost">API Keys (Optional BYOK)</button>
+      </div>
+    </div>
+    <div id="keys-drawer" class="keys-drawer" hidden>
+      <div class="keys-drawer-inner">
+        <div class="key-field">
+          <label for="nebius-key">Nebius Token Factory API Key (<code>https://api.tokenfactory.nebius.com/v1</code>)</label>
+          <input id="nebius-key" type="password" placeholder="Optional — leave blank for zero-key live static analyzer + Nemotron proof simulator" autocomplete="off">
+        </div>
+        <div class="key-field">
+          <label for="tavily-key">Tavily API Key (Optional live CVE / OWASP grounding)</label>
+          <input id="tavily-key" type="password" placeholder="Optional — tvly-..." autocomplete="off">
+        </div>
+        <p class="key-note">Keys remain strictly in browser memory for this session only and are never saved to localStorage or transmitted anywhere except the Nebius/Tavily endpoints you invoke.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel input-panel">
+      <div class="panel-head">
+        <h2>1. Target Incident or Pull Request Diff</h2>
+        <span id="static-status-badge" class="pill pill-warn">Ready to scan</span>
+      </div>
+
+      <div class="preset-row" id="preset-row" role="group" aria-label="Curated real-world production incidents"></div>
+
+      <div class="meta-bar">
+        <label class="field-inline">
+          <span>Target file</span>
+          <input id="filename-input" type="text" value="billing-gateway / src/auth-lookup.mjs">
+        </label>
+        <button type="button" id="run-btn" class="btn btn-primary">Run 3-Stage Nemotron Proof</button>
+      </div>
+
+      <label class="sr-only" for="code-input">Source code to analyze and patch</label>
+      <textarea id="code-input" class="code-editor" spellcheck="false"></textarea>
+
+      <div class="architecture-strip">
+        <div class="arch-node">
+          <span class="arch-tag">Stage 1 · Fast Triage</span>
+          <strong>NVIDIA Nemotron 3 Nano</strong>
+          <small>CWE classification &amp; blast radius</small>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+        <div class="arch-node">
+          <span class="arch-tag">Stage 2 · Patch Synth</span>
+          <strong>NVIDIA Nemotron 3 Super</strong>
+          <small>Minimal signature-safe diff + Tavily CVE</small>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+        <div class="arch-node">
+          <span class="arch-tag">Stage 3 · Red-Team Gate</span>
+          <strong>Nemotron Critic + Static Proof</strong>
+          <small>Invariant assertions &amp; APPROVE/REJECT</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel output-panel">
+      <div class="metrics-strip">
+        <div class="metric-card">
+          <span class="metric-label">Gate Verdict</span>
+          <strong id="m-verdict" class="metric-val">&mdash;</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Risk Reduction</span>
+          <strong id="m-risk" class="metric-val">&mdash;</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Assertions Passed</span>
+          <strong id="m-asserts" class="metric-val">&mdash;</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Nebius vs Legacy Cost</span>
+          <strong id="m-savings" class="metric-val metric-nv">&mdash;</strong>
+        </div>
+      </div>
+
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Multi-Stage NVIDIA Nemotron Pipeline Trace</h3>
+          <span id="run-mode-tag" class="mono muted">Standby</span>
+        </div>
+        <div id="stages-list" class="stages-list"></div>
+      </div>
+
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Static Vulnerability Findings &amp; CWE Grounding</h3>
+          <span id="findings-count" class="mono muted">0 findings</span>
+        </div>
+        <div id="findings-list" class="findings-list"></div>
+      </div>
+
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Verified Minimal Patch (Unified Diff)</h3>
+          <div class="subcard-actions">
+            <button type="button" id="copy-patch-btn" class="btn btn-sm">Copy Patched Code</button>
+          </div>
+        </div>
+        <pre id="diff-view" class="diff-view"></pre>
+      </div>
+
+      <div class="subcard">
+        <div class="subcard-head">
+          <h3>Adversarial Regression Proof Matrix &amp; Nebius Wire Spec</h3>
+          <span id="econ-detail" class="mono muted"></span>
+        </div>
+        <ul id="assertions-list" class="assertions-list"></ul>
+        <details class="wire-details">
+          <summary>Inspect Nebius Token Factory REST Endpoint &amp; Model Routing Payload</summary>
+          <pre id="wire-json" class="wire-json"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Built for the <strong>Nebius AI Builder Hackathon</strong> (Nebius Token Factory + NVIDIA Nemotron + Tavily) &middot; Open Source MIT</span>
+    <a href="https://github.com/ethansawyerpgh-collab/patchproof-nebius-ai" target="_blank" rel="noopener">GitHub Repository</a>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

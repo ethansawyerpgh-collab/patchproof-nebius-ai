@@ -1,0 +1,22 @@
+{
+  "name": "patchproof-nebius-ai",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Autonomous CVE, PR Security & Regression Triage Engine powered by Nebius Token Factory, NVIDIA Nemotron 3 Super/Nano, and Tavily advisory grounding.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/patchproof.test.mjs"
+  },
+  "keywords": [
+    "nebius",
+    "nebius-token-factory",
+    "nvidia-nemotron",
+    "security",
+    "cve-triage",
+    "static-analysis",
+    "ai-agents",
+    "tavily"
+  ],
+  "author": "Ethan Sawyer",
+  "license": "MIT"
+}
