@@ -32,5 +32,9 @@ node server.mjs
 - **Zero-Key Instant Preview:** Open the live GitHub Pages URL and test all 4 curated real-world production incidents (SQLi + Auth Bypass, Cloud Metadata SSRF, Creator Payout Double-Spend Race, Prompt-Injected Shell Escalation) or paste any custom JS/Python snippet directly.
 - **Live BYOK Nebius Mode:** Click **API Keys (Optional BYOK)** in the top bar and paste your Nebius Token Factory key to stream live NVIDIA Nemotron responses straight from `https://api.tokenfactory.nebius.com/v1/chat/completions`.
 
+## Packaged Skill & Commercial Kit
+- **Packaged Node.js 8-CWE Security Gate Kit (Polar.sh):** https://buy.polar.sh/polar_cl_ptFBU7KhYcjUxrRBOJqhL6IBqy3knuTaiA7rD4BbZER
+- **Ethan Sawyer Agent Skills (Agensi.io):** https://www.agensi.io/creators/ethan-sawyer
+
 ## License
 MIT
